@@ -33,24 +33,30 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=tools,
-    )
+    messages = [{"role": "user", "content": args.p}]
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=tools,
+        )
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    message = chat.choices[0].message
+        choice = chat.choices[0]
+        message = choice.message
+        messages.append(message)
 
-    if not message.tool_calls:
-        print(message.content)
-        return
+        if not message.tool_calls or choice.finish_reason == "stop":
+            print(message.content)
+            return
 
-    for tool_call in message.tool_calls:
-        result = execute_tool(tool_call.function.name, tool_call.function.arguments)
-        print(result)
+        for tool_call in message.tool_calls:
+            result = execute_tool(tool_call.function.name, tool_call.function.arguments)
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": result}
+            )
 
 
 if __name__ == "__main__":
