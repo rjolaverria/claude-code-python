@@ -1,11 +1,26 @@
 import argparse
+import json
 import os
 
 from openai import OpenAI
-from app.tools import tools
+from app.tools import get_tool, tools
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
+
+
+def execute_tool(tool_name: str, args_str: str):
+    try:
+        args = json.loads(args_str)
+        tool = get_tool(tool_name)
+
+        if tool:
+            return tool(**args)
+        return "Invalid tool"
+    except json.JSONDecodeError:
+        return "An error occured why parsing the arguments"
+    except Exception as e:
+        return f"There was an error calling the requested tool: {str(e)}"
 
 
 def main():
@@ -27,7 +42,15 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
-    print(chat.choices[0].message.content)
+    message = chat.choices[0].message
+
+    if not message.tool_calls:
+        print(message.content)
+        return
+
+    for tool_call in message.tool_calls:
+        result = execute_tool(tool_call.function.name, tool_call.function.arguments)
+        print(result)
 
 
 if __name__ == "__main__":

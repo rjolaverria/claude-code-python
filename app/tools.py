@@ -1,5 +1,9 @@
+from typing import Callable
+
+
 def read_file(file_path: str) -> str:
-    return f"{file_path}"
+    with open(file_path, "r") as f:
+        return f.read()
 
 
 read_file_tool = {
@@ -23,3 +27,9 @@ read_file_tool = {
 tools = [
     read_file_tool
 ]
+
+tools_map = {"read_file": read_file}
+
+
+def get_tool(tool_name: str) -> Callable | None:
+    return tools_map.get(tool_name)
