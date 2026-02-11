@@ -18,7 +18,7 @@ def execute_tool(tool_name: str, args_str: str):
             return tool(**args)
         return "Invalid tool"
     except json.JSONDecodeError:
-        return "An error occured why parsing the arguments"
+        return "An error occured while parsing the arguments"
     except Exception as e:
         return f"There was an error calling the requested tool: {str(e)}"
 
