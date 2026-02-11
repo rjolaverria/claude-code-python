@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
-
+import subprocess
 
 def read_file(file_path: str) -> str:
     path = Path(file_path)
@@ -13,6 +13,22 @@ def write_file(file_path: str, content: str) -> str:
     path.write_text(content)
     return f"Successfully wrote to {file_path}"
 
+def bash(command: str) -> str:
+    try:
+        result = subprocess.run(
+            command, shell=True, check=True, capture_output=True, timeout=30
+        )
+        stdout = result.stdout.decode()
+        stderr = result.stderr.decode()
+
+        output = "stdout:\n" + stdout if stdout else "(no output)"
+        if stderr:
+            output += "\nstderr:\n" + stderr
+        return output.strip()
+    except subprocess.TimeoutExpired:
+        return "Command timed out after 30 seconds"
+    except subprocess.CalledProcessError as e:
+        return f"Command failed with error: {e.stderr.decode()}"
 
 tools = [
     {
@@ -53,9 +69,30 @@ tools = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "bash",
+            "description": "Executes a bash command and returns both stdout and stderr if any.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "command": {
+                        "type": "string",
+                        "description": "The bash command to execute",
+                    },
+                },
+                "required": ["command"],
+            },
+        },
+    },
 ]
 
-tools_map: dict[str, Callable] = {"read_file": read_file, "write_file": write_file}
+tools_map: dict[str, Callable] = {
+    "read_file": read_file,
+    "write_file": write_file,
+    "bash": bash,
+}
 
 
 def get_tool(tool_name: str) -> Callable | None:
